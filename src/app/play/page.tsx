@@ -477,14 +477,22 @@ function PlayPageClient() {
   const ensureVideoSource = (video: HTMLVideoElement | null, url: string) => {
     if (!video || !url) return;
     const sources = Array.from(video.getElementsByTagName('source'));
-    const existed = sources.some((s) => s.src === url);
-    if (!existed) {
+    // 反嗅探：hls.js 走 MSE 播放（video.src 是 blob:），页面里不出现片源地址，
+    // 夸克等浏览器扫描 <video>/<source> 拿不到 m3u8。只有不支持 hls.js、
+    // 必须靠浏览器原生播放 HLS 的环境（旧版 iOS Safari）才挂 <source>
+    if (Hls && Hls.isSupported()) {
+      sources.forEach((s) => s.remove());
+    } else if (!sources.some((s) => s.src === url)) {
       // 移除旧的 source，保持唯一
       sources.forEach((s) => s.remove());
       const sourceEl = document.createElement('source');
       sourceEl.src = url;
       video.appendChild(sourceEl);
     }
+
+    // 禁止「视频另存为 / 下载」
+    video.setAttribute('controlsList', 'nodownload');
+    video.oncontextmenu = (e) => e.preventDefault();
 
     // 始终允许远程播放（AirPlay / Cast）
     video.disableRemotePlayback = false;

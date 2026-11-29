@@ -9,6 +9,16 @@ const nextConfig = {
   reactStrictMode: false,
   swcMinify: true,
 
+  // 反爬：全站禁止搜索引擎收录（robots.txt 也是 Disallow: /）
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
+      },
+    ];
+  },
+
   // Uncoment to add domain whitelist
   images: {
     unoptimized: true,
